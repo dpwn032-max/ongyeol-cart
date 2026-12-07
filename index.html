@@ -1,400 +1,298 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>온결 집들이 장바구니</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온결 집들이 공동 장바구니</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{--pink:#f36b9a;--pink2:#ffe0eb;--cream:#fff8e9;--peach:#ffdfb5;--brown:#563322;--line:#f0c9c9;--purple:#8060a8}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:#f7f5f0;color:#292929;font-family:Arial,sans-serif}
-main{max-width:680px;margin:auto}
-h1{text-align:center;color:#654b35}
-.card{background:white;padding:16px;border-radius:15px;margin:14px 0;box-shadow:0 2px 9px #0001}
-input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:9px;font-size:15px}
-button{background:#74563e;color:white;border:0;font-weight:bold;cursor:pointer}
-button.delete{width:auto;background:#eee;color:#333;padding:7px 12px}
-button.secondary{background:#eee;color:#333}
-.row{display:flex;gap:8px}
-.row>*{flex:1;min-width:0}
-.small{font-size:13px;color:#777}
-.item{border-bottom:1px solid #eee;padding:12px 0}
-.total{font-size:22px;font-weight:bold;color:#654b35}
+body{margin:0;background:linear-gradient(135deg,#fff4f7,#fff9ec);color:var(--brown);font-family:"Arial","Malgun Gothic",sans-serif;padding:14px}
+button,input,select{font:inherit}
+button{border:0;border-radius:14px;padding:12px 15px;background:var(--pink);color:white;font-weight:800;cursor:pointer}
+button:disabled{background:#d8cbd0;color:#fff;cursor:not-allowed}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:white;margin:5px 0;color:#49352d}
+.wrap{max-width:1250px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:65px;height:65px;border-radius:20px;background:#fff;border:3px solid #e7b8a8;display:grid;place-items:center;font-size:35px}
+h1{font-size:clamp(23px,4vw,38px);margin:0;color:#633b2c}
+.subtitle{font-size:13px;color:#9b7565;margin-top:5px}
+.adminTop{background:#fff;border:1px solid var(--line);color:#654534}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:14px}
+.panel,.card{background:#fffdf9;border:2px solid var(--line);border-radius:22px;padding:15px;box-shadow:0 4px 12px #8b4d2910;margin-bottom:13px}
+.side{align-self:start;position:sticky;top:10px}
+.sideLogo{text-align:center;background:#fff2f5;border-radius:18px;padding:15px;margin-bottom:12px}
+.sideLogo .house{font-size:56px}
+.sideLogo strong{display:block;font-size:23px}
+.sideLogo span{font-size:13px;color:#a16f60}
+.districts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.district{background:#fff;border:1px solid var(--line);color:#563322;padding:10px 3px;border-radius:13px;min-height:67px}
+.district.active{background:#eadbff;border:2px solid #b995ed}
+.district b{display:block;font-size:15px}
+.district small{font-size:11px}
+.budgetBox{margin-top:13px;background:#ffedcf;border:2px solid #f3c47e;border-radius:18px;padding:14px;text-align:center}
+.budgetBox strong{font-size:25px;display:block;margin-top:5px}
+.mascot{text-align:center;font-size:13px;color:#a66c72;padding:12px}
+h2,h3{margin:2px 0 12px}
+h2{font-size:21px}
+h3{font-size:17px}
+.event{background:linear-gradient(120deg,#ffd8e5,#fff0f4);border:2px solid #f59ab8;border-radius:22px;padding:18px;position:relative;overflow:hidden}
+.eventHead{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900}
+.eventArt{float:right;width:130px;height:130px;margin:0 5px 8px 12px}
+.event p{line-height:1.6;margin:8px 0}
+.eventNotice{background:#fff9e9;border-radius:20px;padding:10px;margin:10px 0;font-weight:bold}
+.eventAction{background:#fff;border:1px solid #f3a2ba;border-radius:18px;padding:12px;text-align:center;clear:both}
+.eventAction button{width:min(100%,460px);font-size:17px;border-radius:30px;background:linear-gradient(90deg,#ed5a8d,#f47ba4)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.stat{background:#fff2df;border-radius:13px;padding:9px 12px;flex:1;min-width:120px}
+.stat b{color:var(--purple);font-size:19px}
+.setGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.foodCard{border:1px solid #e7c9d5;border-radius:17px;background:#fff;padding:10px;text-align:center;min-width:0}
+.foodArt{height:115px;width:100%;display:grid;place-items:center;background:#fff8f1;border-radius:13px;margin-bottom:8px}
+.foodArt svg{width:100%;height:100%;max-width:150px}
+.foodCard b{display:block;font-size:15px}
+.price{font-weight:900;font-size:18px;margin:5px}
+.grade{display:inline-block;border-radius:20px;padding:4px 9px;font-size:12px;background:#f0e3ff;color:#69429b;font-weight:bold}
+.grade.A{background:#ffe0e9;color:#b44470}
+.grade.C{background:#e5f1dc;color:#47783e}
+.foodCard button{width:100%;margin-top:8px;padding:9px}
+.ingredients{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ingredient{border:1px solid #ead4dc;border-radius:14px;background:white;padding:7px;text-align:center;min-width:0}
+.ingredient .foodArt{height:76px;margin:0 0 5px}
+.ingredient b{font-size:13px;display:block;min-height:30px}
+.ingredient small{font-size:12px}
+.qty{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px}
+.qty button{padding:3px 8px;border-radius:9px;background:#eadcf3;color:#674b70}
+.qty span{min-width:20px;font-weight:bold}
+.bottomBar{position:sticky;bottom:8px;z-index:5;background:#ffdce9;border:2px solid #f28bad;border-radius:22px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 18px #75405022}
+.bottomBar strong{font-size:22px}
+.bottomBar button{min-width:210px}
+.small{font-size:12px;color:#987c70}
 .hidden{display:none!important}
-label{display:block;margin-top:8px;font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.product{border:1px solid #eee;border-radius:12px;padding:12px;text-align:center}
-.product .pic{font-size:42px;background:#faf5ed;border-radius:10px;padding:12px}
-.product button{font-size:13px}
-.tag{display:inline-block;background:#eee;padding:4px 8px;border-radius:20px;font-size:12px}
-.notice{padding:10px;background:#fff6df;border-radius:9px;font-size:13px}
-@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+.listItem{border-bottom:1px solid #f0e1df;padding:10px 0}
+.adminGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.login{max-width:460px;margin:50px auto}
+.error{color:#bd315f;font-weight:bold}
+@media(max-width:760px){
+ body{padding:9px}.layout{grid-template-columns:1fr}.side{position:static}
+ .sideLogo{display:none}.districts{grid-template-columns:repeat(3,1fr)}
+ .ingredients{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .setGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .foodArt{height:88px}.eventArt{width:95px;height:95px}
+ .bottomBar{flex-wrap:wrap}.bottomBar button{width:100%}
+ header{align-items:flex-start}
+}
+@media(max-width:390px){.setGrid{grid-template-columns:1fr}.foodArt{height:125px}.eventArt{width:78px;height:78px}}
 </style>
 </head>
 <body>
-<main>
-<h1>🏠 온결 집들이 장바구니</h1>
+<div class="wrap">
+<header>
+ <div class="brand"><div class="logo">🏠</div><div><h1>온결 집들이 장바구니</h1><div class="subtitle">서로를 위한 따뜻한 집들이, 함께 만드는 즐거운 장바구니</div></div></div>
+ <button class="adminTop" onclick="showAdminLogin()">⚙ 관리자 모드</button>
+</header>
 
-<section class="card" id="login">
-<h3>구역 입장</h3>
-<select id="district">
-<option value="">구역 선택</option>
-<option value="1">1구역</option><option value="2">2구역</option>
-<option value="3">3구역</option><option value="4">4구역</option>
-<option value="5">5구역</option><option value="6">6구역</option>
-<option value="7">7구역</option><option value="8">8구역</option>
-<option value="9">9구역</option>
-</select>
-<input id="person" placeholder="이름 입력">
-<input id="password" type="password" placeholder="구역 비밀번호 또는 관리자 코드">
-<button onclick="enter()">입장하기</button>
-<p class="small">구역 비밀번호는 구역 번호와 같습니다.</p>
+<section id="login" class="panel login">
+ <h2>🏡 구역 입장</h2>
+ <select id="district"><option value="">구역 선택</option>
+ <option value="1">1구역</option><option value="2">2구역</option><option value="3">3구역</option>
+ <option value="4">4구역</option><option value="5">5구역</option><option value="6">6구역</option>
+ <option value="7">7구역</option><option value="8">8구역</option><option value="9">9구역</option></select>
+ <input id="person" placeholder="이름 입력"><input id="password" type="password" placeholder="구역 비밀번호">
+ <button style="width:100%" onclick="enter()">입장하기</button>
+ <p class="small">구역 비밀번호는 구역 번호와 같습니다.</p>
+</section>
+
+<section id="adminLogin" class="panel login hidden">
+ <h2>관리자 로그인</h2><input id="adminCode" type="password" placeholder="관리자 코드">
+ <button onclick="adminEnter()">관리자 입장</button><button class="secondary" onclick="backLogin()">취소</button>
 </section>
 
 <section id="admin" class="hidden">
-<div class="card">
-<h2>👑 온결 관리자 페이지</h2>
-<div id="adminList">불러오는 중...</div>
-</div>
-<div class="card">
-<h3>전체 장바구니</h3>
-<button onclick="loadAllCarts()">전체 장바구니 불러오기</button>
-<div id="allCarts"></div>
-</div>
-<div class="card">
-<h3>명랑핫도그 신청 현황</h3>
-<button onclick="loadApplications()">신청 현황 불러오기</button>
-<div id="applications"></div>
-</div>
-<button onclick="location.reload()">로그아웃</button>
+ <div class="panel"><h2>👑 관리자 전체 관리</h2><div id="adminList">구역 정보를 불러오는 중...</div></div>
+ <div class="panel"><h2>🛒 전체 장바구니</h2><button onclick="loadAllCarts()">전체 장바구니 불러오기</button><div id="allCarts"></div></div>
+ <div class="panel"><h2>🌭 명랑핫도그 신청 현황</h2><button onclick="loadApplications()">신청 현황 불러오기</button><div id="applications"></div></div>
+ <button onclick="location.reload()">로그아웃</button>
 </section>
 
 <section id="app" class="hidden">
-<div class="card">
-<h3 id="groupTitle"></h3>
-<p>활동 인원: <b id="activity">0</b>명</p>
-<p>구역 인원: <b id="members">0</b>명</p>
-<p>구매 예산: <b id="budget">0원</b></p>
-<p>장바구니 합계: <span class="total" id="total">0원</span></p>
-<p id="remaining"></p>
-</div>
+ <div class="layout">
+  <aside class="side">
+   <div class="sideLogo"><div class="house">🏡</div><strong>온결 집들이</strong><span>공동 장바구니</span></div>
+   <div class="panel"><h3>우리 구역</h3><div class="districts" id="districtButtons"></div>
+    <div class="budgetBox">👑 전체 예산 합계<strong id="allBudget">206,000원</strong></div>
+    <div class="mascot">함께하는 우리, 더 맛있는 집들이가 될 수 있어요! ♡<div style="font-size:52px">🍡</div></div>
+   </div>
+  </aside>
+  <main>
+   <div class="event card">
+    <div class="eventHead">📣 행사 확답 이벤트</div>
+    <div class="eventNotice">🟢 행사 확답을 완료한 구역만 신청 버튼이 활성화됩니다!</div>
+    <svg class="eventArt" viewBox="0 0 160 160" aria-label="귀여운 핫도그 일러스트">
+     <ellipse cx="80" cy="140" rx="50" ry="8" fill="#f5c6d3"/>
+     <g transform="rotate(25 80 75)"><rect x="62" y="18" width="12" height="125" rx="5" fill="#a66b3d"/><rect x="40" y="8" width="57" height="112" rx="28" fill="#b96c34"/><rect x="46" y="13" width="45" height="102" rx="22" fill="#f5a64c"/><path d="M54 30 Q88 42 55 55 T84 80 T56 103" fill="none" stroke="#e94435" stroke-width="9" stroke-linecap="round"/><path d="M53 29 Q86 41 55 54" fill="none" stroke="#ffd35b" stroke-width="3"/></g>
+     <path d="M116 112 Q130 92 145 111 Q151 132 130 140 Q108 137 116 112" fill="#f4c08f" stroke="#9b6547" stroke-width="3"/><circle cx="128" cy="119" r="2.5" fill="#573b2c"/><circle cx="139" cy="119" r="2.5" fill="#573b2c"/>
+    </svg>
+    <p>행사 확답을 한 구역에 한해<br>명랑핫도그를 제공해 드려요!</p>
+    <div class="eventAction"><b>📣 행사 확답 완료 여부</b><p id="eventStatus">구역 정보를 확인해 주세요.</p>
+     <input id="eventName" placeholder="신청자 이름"><button id="eventButton" onclick="applyEvent()" disabled>✓ 명랑핫도그 수령 신청하기 ›</button>
+     <div class="small">※ 행사 확답을 완료한 구역만 신청할 수 있습니다.</div>
+    </div>
+   </div>
 
-<div class="card">
-<h3>🏅 현재 구매 가능 등급</h3>
-<p id="gradeStatus"></p>
-<p class="small">C: 활동자 3명 이상 / B: 5명 이상 / A: 활동자 6명 이상 및 구역 인원 3명 이상</p>
-</div>
-
-<div class="card">
-<h3>🥘 재료 장바구니</h3>
-<p class="small">등급에 맞는 재료만 담을 수 있어요.</p>
-<div class="grid" id="products"></div>
-</div>
-
-<div class="card">
-<h3>🛒 세트 메뉴</h3>
-<div class="grid" id="sets"></div>
-</div>
-
-<div class="card">
-<h3>✍️ 직접 재료 등록</h3>
-<input id="itemName" placeholder="재료 이름">
-<div class="row">
-<input id="price" type="number" min="0" placeholder="가격">
-<input id="qty" type="number" min="1" value="1" placeholder="수량">
-</div>
-<select id="grade">
-<option value="C">C등급</option>
-<option value="B">B등급</option>
-<option value="A">A등급</option>
-</select>
-<button onclick="addCustom()">직접 등록하기</button>
-</div>
-
-<div class="card">
-<h3>📋 공동 장바구니</h3>
-<div id="cart">불러오는 중...</div>
-</div>
-
-<div class="card">
-<h3>🌭 명랑핫도그 신청</h3>
-<p id="eventStatus"></p>
-<input id="eventName" placeholder="신청자 이름">
-<button id="eventButton" onclick="applyEvent()">신청하기</button>
-<div id="myApplications"></div>
-</div>
-<button onclick="location.reload()">로그아웃</button>
+   <div class="card">
+    <h2>🛒 장바구니</h2><div class="stats"><div class="stat">구역 예산 <b id="budget">0원</b></div><div class="stat">사용 금액 <b id="used">0원</b></div><div class="stat">남은 예산 <b id="remainingTop">0원</b></div></div>
+    <h3>⭐ 세트 메뉴 <span class="small">(등급별 구매 가능)</span></h3>
+    <div class="setGrid" id="sets"></div>
+   </div>
+   <div class="card">
+    <h3>⭐ 개별 재료</h3><p class="small">수량을 선택한 뒤 아래 장바구니 저장하기를 눌러주세요.</p>
+    <div class="ingredients" id="ingredients"></div>
+   </div>
+   <div class="card"><h3>📋 현재 공동 장바구니</h3><div id="cart">불러오는 중...</div></div>
+  </main>
+ </div>
+ <div class="bottomBar"><div>▦ 구매 총 금액 <strong id="bottomTotal">0원</strong>　|　남은 예산 <strong id="bottomRemaining">0원</strong></div><button onclick="saveSelected()">🛒 장바구니 저장하기</button></div>
+ <button class="secondary" style="width:100%;margin-top:12px" onclick="location.reload()">로그아웃</button>
 </section>
-</main>
+</div>
 
 <script>
 const SUPABASE_URL="https://erbreqszmlkrkcjwwccs.supabase.co";
 const SUPABASE_KEY="sb_publishable_vOYBZ7-twWJiB8apIcXr0Q_A6bUsfUP";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let districtId=0,buyer="",districtData=null,cartItems=[],cartChannel=null;
-
-const products=[
- {id:"p1",name:"떡볶이 떡",price:3000,grade:"C",pic:"🍡"},
- {id:"p2",name:"어묵",price:2500,grade:"C",pic:"🍢"},
- {id:"p3",name:"대파",price:1500,grade:"C",pic:"🌿"},
- {id:"p4",name:"양배추",price:2000,grade:"C",pic:"🥬"},
- {id:"p5",name:"라면 사리",price:1000,grade:"C",pic:"🍜"},
- {id:"p6",name:"고추장",price:2500,grade:"C",pic:"🥫"},
- {id:"p7",name:"치즈",price:3500,grade:"B",pic:"🧀"},
- {id:"p8",name:"비엔나 소시지",price:3000,grade:"B",pic:"🌭"},
- {id:"p9",name:"당면",price:2000,grade:"B",pic:"🍜"},
- {id:"p10",name:"김말이",price:4000,grade:"A",pic:"🥢"},
- {id:"p11",name:"순대",price:5000,grade:"A",pic:"🍱"},
- {id:"p12",name:"튀김",price:5000,grade:"A",pic:"🍤"}
-];
-
+let districtId=0,buyer="",districtData=null,cartItems=[],selected={},channel=null;
+const budgets=[17200,0,8800,14500,29300,25000,34800,37600,19800];
 const sets=[
- {name:"치즈 라볶이",price:17000,grade:"B",pic:"🧀"},
- {name:"떡튀순",price:18500,grade:"A",pic:"🍤"},
- {name:"떡파티",price:15000,grade:"A",pic:"🍡"}
+ {id:"set-1",name:"치즈 라볶이",price:17000,grade:"B",kind:"tteok"},
+ {id:"set-2",name:"떡튀순",price:18500,grade:"A",kind:"fry"},
+ {id:"set-3",name:"떡파티",price:15000,grade:"A",kind:"party"}
 ];
-
-function money(n){
- return Number(n||0).toLocaleString("ko-KR")+"원";
+const items=[
+ {id:"mil-tteok",name:"밀떡",unit:"10개 (1인분)",price:1000,grade:"C",kind:"rice"},
+ {id:"ssal-tteok",name:"쌀떡",unit:"10개 (1인분)",price:1000,grade:"C",kind:"rice"},
+ {id:"fishcake",name:"어묵",unit:"1장",price:500,grade:"C",kind:"fish"},
+ {id:"onion",name:"양파",unit:"채 썬 것 한 줌",price:500,grade:"C",kind:"onion"},
+ {id:"greenonion",name:"대파",unit:"채 썬 것 한 줌",price:500,grade:"C",kind:"onion"},
+ {id:"cabbage",name:"양배추",unit:"채 썬 것 한 줌",price:500,grade:"C",kind:"cabbage"},
+ {id:"sauce",name:"떡볶이 소스",unit:"공통 제공 · 1회",price:1000,grade:"C",kind:"tteok"},
+ {id:"mozzarella",name:"모짜렐라 치즈",unit:"한 줌",price:1500,grade:"B",kind:"cheese"},
+ {id:"cheddar",name:"체다치즈",unit:"1장",price:500,grade:"B",kind:"cheese"},
+ {id:"cheese-tteok",name:"치즈떡",unit:"5개",price:1500,grade:"B",kind:"rice"},
+ {id:"sweetpotato-tteok",name:"고구마떡",unit:"5개",price:1500,grade:"B",kind:"rice"},
+ {id:"ramen",name:"라면사리",unit:"1개",price:1000,grade:"B",kind:"noodle"},
+ {id:"sausage",name:"비엔나소시지",unit:"5개",price:1500,grade:"B",kind:"sausage"},
+ {id:"jjolmyeon",name:"쫄면",unit:"1인분",price:1000,grade:"B",kind:"noodle"},
+ {id:"dangmyeon",name:"당면",unit:"1인분",price:1000,grade:"B",kind:"noodle"},
+ {id:"karaage",name:"가라아게",unit:"5조각",price:2000,grade:"A",kind:"fry"},
+ {id:"mixed-fry",name:"모둠튀김",unit:"한 접시",price:2500,grade:"A",kind:"fry"},
+ {id:"sundae",name:"순대",unit:"1인분",price:2500,grade:"A",kind:"sundae"},
+ {id:"coolpis",name:"쿨피스",unit:"1L 1병",price:1500,grade:"A",kind:"party"},
+ {id:"soda",name:"탄산음료",unit:"큰 페트병 1개",price:2500,grade:"A",kind:"party"}
+];
+function money(n){return Number(n||0).toLocaleString("ko-KR")+"원"}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function art(k){
+ const common=`<svg viewBox="0 0 120 90" role="img" aria-label="음식 일러스트"><ellipse cx="60" cy="78" rx="45" ry="7" fill="#f4d9c9"/>`;
+ const end="</svg>";
+ const drawings={
+ rice:`<g fill="#fff5e8" stroke="#d6a88c" stroke-width="2"><rect x="17" y="27" width="75" height="16" rx="8" transform="rotate(18 17 27)"/><rect x="23" y="48" width="78" height="16" rx="8" transform="rotate(-10 23 48)"/><rect x="35" y="12" width="65" height="15" rx="8" transform="rotate(8 35 12)"/></g>`,
+ fish:`<g fill="#f5bd73" stroke="#bd8250" stroke-width="2"><path d="M23 22 L89 22 L102 49 L36 49 Z"/><path d="M18 49 L84 49 L96 74 L30 74 Z"/></g><path d="M32 31h54M27 58h55" stroke="#ffe4b5" stroke-width="3"/>`,
+ onion:`<path d="M20 65 Q45 45 94 15 M25 71 Q52 55 100 30 M19 58 Q44 38 82 9" stroke="#5e9c52" stroke-width="9" stroke-linecap="round"/><path d="M19 65 Q12 48 25 35" stroke="#d9d6a4" stroke-width="10" fill="none"/>`,
+ cabbage:`<circle cx="60" cy="43" r="31" fill="#9bc66f" stroke="#5d994f" stroke-width="3"/><path d="M60 14 Q39 43 60 73 Q81 43 60 14 M30 39 Q60 25 89 43 M38 61 Q60 45 82 61" fill="none" stroke="#e5f1b8" stroke-width="4"/>`,
+ noodle:`<path d="M27 20 Q93 5 34 38 T90 58 T34 76 M42 15 Q100 28 40 49 T87 73" fill="none" stroke="#e8b94c" stroke-width="5" stroke-linecap="round"/>`,
+ cheese:`<path d="M20 28 L82 14 L103 33 L103 67 L20 67 Z" fill="#ffc94f" stroke="#d99b32" stroke-width="3"/><circle cx="47" cy="39" r="5" fill="#fff0a4"/><circle cx="77" cy="53" r="6" fill="#fff0a4"/>`,
+ sausage:`<g fill="#d77b50" stroke="#9d4c37" stroke-width="2"><rect x="17" y="27" width="86" height="17" rx="9" transform="rotate(12 17 27)"/><rect x="22" y="51" width="78" height="17" rx="9" transform="rotate(-8 22 51)"/></g>`,
+ fry:`<g fill="#e9a444" stroke="#b9782c" stroke-width="2"><rect x="20" y="18" width="18" height="53" rx="5" transform="rotate(-18 20 18)"/><rect x="47" y="12" width="18" height="58" rx="5" transform="rotate(10 47 12)"/><rect x="75" y="22" width="18" height="49" rx="5" transform="rotate(22 75 22)"/></g>`,
+ sundae:`<g fill="#6b3b38" stroke="#472827" stroke-width="2"><circle cx="36" cy="43" r="19"/><circle cx="67" cy="34" r="20"/><circle cx="83" cy="59" r="18"/></g><path d="M28 37l12 12m18-23l14 17m1 9l12 13" stroke="#b77b6c" stroke-width="3"/>`,
+ roll:`<g fill="#283d27" stroke="#182c1e" stroke-width="3"><ellipse cx="38" cy="46" rx="20" ry="27" transform="rotate(-25 38 46)"/><ellipse cx="79" cy="43" rx="20" ry="27" transform="rotate(22 79 43)"/></g><g fill="#fff0c9"><circle cx="38" cy="46" r="10"/><circle cx="79" cy="43" r="10"/></g>`,
+ tteok:`<ellipse cx="60" cy="52" rx="48" ry="28" fill="#e85c24" stroke="#a94724" stroke-width="3"/><g fill="#f8dfbd"><rect x="28" y="32" width="15" height="38" rx="7" transform="rotate(-35 28 32)"/><rect x="53" y="27" width="15" height="40" rx="7" transform="rotate(25 53 27)"/><rect x="76" y="35" width="15" height="34" rx="7" transform="rotate(-15 76 35)"/></g><path d="M35 45 Q60 22 85 48" stroke="#ffe47c" stroke-width="6" fill="none"/>`,
+ party:`<ellipse cx="60" cy="53" rx="48" ry="28" fill="#e7a33f" stroke="#b87932" stroke-width="3"/><g fill="#f8d4a0"><rect x="24" y="30" width="19" height="38" rx="6"/><rect x="50" y="26" width="19" height="42" rx="6"/><rect x="78" y="32" width="18" height="36" rx="6"/></g><circle cx="82" cy="43" r="10" fill="#fff1d0"/>`
+ };
+ return common+(drawings[k]||drawings.rice)+end;
 }
-function safe(s){
- return String(s).replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-function canUse(g){
- const a=Number(districtData?.activity_count||0);
- const m=Number(districtData?.member_count||0);
- if(g==="C")return a>=3;
- if(g==="B")return a>=5;
- if(g==="A")return a>=6&&m>=3;
- return false;
-}
-function highestGrade(){
- if(canUse("A"))return "A등급까지 구매 가능";
- if(canUse("B"))return "B등급까지 구매 가능";
- if(canUse("C"))return "C등급까지 구매 가능";
- return "현재 구매 조건 미달";
-}
-
+function canUse(g){let a=Number(districtData?.activity_count||0),m=Number(districtData?.member_count||0);return g==="C"?a>=3:g==="B"?a>=5:g==="A"?a>=6&&m>=3:false}
+function gradeText(){return canUse("A")?"A등급까지 구매 가능":canUse("B")?"B등급까지 구매 가능":canUse("C")?"C등급까지 구매 가능":"구매 조건 미달"}
+function showAdminLogin(){document.getElementById("login").classList.add("hidden");document.getElementById("adminLogin").classList.remove("hidden")}
+function backLogin(){document.getElementById("adminLogin").classList.add("hidden");document.getElementById("login").classList.remove("hidden")}
+async function adminEnter(){if(document.getElementById("adminCode").value!=="0314"){alert("관리자 코드를 확인해 주세요.");return}document.getElementById("adminLogin").classList.add("hidden");document.getElementById("admin").classList.remove("hidden");await loadAdmin()}
 async function enter(){
- const d=Number(document.getElementById("district").value);
- const name=document.getElementById("person").value.trim();
- const pw=document.getElementById("password").value.trim();
-
- if(pw==="0314"){
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("admin").classList.remove("hidden");
-  await loadAdmin();
-  return;
- }
- if(!d||!name||pw!==String(d)){
-  alert("구역, 이름, 비밀번호를 확인해 주세요.");
-  return;
- }
- districtId=d;buyer=name;
-
- const {data,error}=await db.from("districts")
- .select("id,budget,activity_count,member_count,event_confirmed")
- .eq("id",d).single();
-
- if(error){alert("구역 정보 조회 실패: "+error.message);return;}
+ let d=Number(document.getElementById("district").value),n=document.getElementById("person").value.trim(),p=document.getElementById("password").value.trim();
+ if(!d||!n||p!==String(d)){alert("구역, 이름, 비밀번호를 확인해 주세요.");return}
+ districtId=d;buyer=n;
+ let {data,error}=await db.from("districts").select("id,budget,activity_count,member_count,event_confirmed").eq("id",d).single();
+ if(error){alert("구역 정보 조회 실패: "+error.message);return}
  districtData=data;
-
- document.getElementById("login").classList.add("hidden");
- document.getElementById("app").classList.remove("hidden");
- document.getElementById("groupTitle").textContent=d+"구역 장바구니";
- document.getElementById("activity").textContent=data.activity_count??0;
- document.getElementById("members").textContent=data.member_count??0;
- document.getElementById("budget").textContent=money(data.budget);
- document.getElementById("gradeStatus").textContent=highestGrade();
-
- renderProducts();renderSets();
- await loadCart();
- updateEventStatus();
-
- if(cartChannel)await db.removeChannel(cartChannel);
- cartChannel=db.channel("cart-room-"+d)
- .on("postgres_changes",{event:"*",schema:"public",table:"cart_items",filter:"district_id=eq."+d},loadCart)
- .subscribe();
+ document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");
+ await renderDistrictButtons();renderProducts();renderSets();await loadCart();updateEvent();
+ if(channel)await db.removeChannel(channel);
+ channel=db.channel("cart-"+d).on("postgres_changes",{event:"*",schema:"public",table:"cart_items",filter:"district_id=eq."+d},loadCart).subscribe();
 }
-
+async function renderDistrictButtons(){
+ let {data}=await db.from("districts").select("id,budget").order("id");
+ let rows=data||[];
+ document.getElementById("districtButtons").innerHTML=rows.map(x=>`<button class="district ${x.id===districtId?"active":""}" onclick="switchDistrict(${x.id})"><b>${x.id}구역</b><small>${money(x.budget)}</small></button>`).join("");
+ document.getElementById("allBudget").textContent=money(rows.reduce((s,x)=>s+Number(x.budget||0),0));
+}
+async function switchDistrict(id){if(id===districtId)return;alert("다른 구역으로 이동하려면 로그아웃 후 해당 구역 비밀번호로 다시 입장해 주세요.")}
 function renderProducts(){
- document.getElementById("products").innerHTML=products.map(p=>`
- <div class="product">
-  <div class="pic">${p.pic}</div>
-  <b>${safe(p.name)}</b>
-  <p>${money(p.price)}</p>
-  <span class="tag">${p.grade}등급</span>
-  <button onclick="addProduct('${p.id}')"
-   ${canUse(p.grade)?"":"disabled"}>담기</button>
- </div>`).join("");
+ document.getElementById("ingredients").innerHTML=items.map(x=>`<div class="ingredient"><div class="foodArt">${art(x.kind)}</div><b>${x.name}</b><small>${x.unit}</small>${x.id==="mixed-fry"?'<small>김말이 1 + 야채튀김 1 + 야끼만두 2</small>':""}<small>${money(x.price)}</small><div><span class="grade ${x.grade}">${x.grade}등급</span></div><div class="qty"><button onclick="changeQty('${x.id}',-1)">−</button><span id="q-${x.id}">0</span><button onclick="changeQty('${x.id}',1)">+</button></div></div>`).join("");
 }
-
 function renderSets(){
- document.getElementById("sets").innerHTML=sets.map((s,i)=>`
- <div class="product">
-  <div class="pic">${s.pic}</div>
-  <b>${s.name}</b>
-  <p>${money(s.price)}</p>
-  <span class="tag">${s.grade}등급</span>
-  <button onclick="addSet(${i})" ${canUse(s.grade)?"":"disabled"}>담기</button>
- </div>`).join("");
+ document.getElementById("sets").innerHTML=sets.map(x=>`<div class="foodCard"><div class="foodArt">${art(x.kind)}</div><span class="grade ${x.grade}">${x.grade}등급</span><b>${x.name}</b><div class="small">(${x.grade}등급 이상)</div><div class="price">${money(x.price)}</div><button ${canUse(x.grade)?"":"disabled"} onclick="addSet('${x.id}')">🛒 담기</button></div>`).join("");
 }
-
-async function addProduct(id){
- const p=products.find(x=>x.id===id);
- if(!p||!canUse(p.grade)){alert("구매 등급 조건이 부족해요.");return;}
- await saveItem(p.name,p.price,1,p.id);
+function changeQty(id,delta){let p=items.find(x=>x.id===id);if(!canUse(p.grade)){alert(p.grade+"등급 구매 조건이 부족해요.");return}selected[id]=Math.max(0,(selected[id]||0)+delta);document.getElementById("q-"+id).textContent=selected[id];}
+async function addSet(id){let s=sets.find(x=>x.id===id);if(!canUse(s.grade)){alert("구매 등급 조건이 부족해요.");return}await insertCart(s.id,s.name,s.price,1)}
+async function saveSelected(){
+ let chosen=items.filter(x=>(selected[x.id]||0)>0);
+ if(!chosen.length){alert("수량을 먼저 선택해 주세요.");return}
+ for(let x of chosen){if(!canUse(x.grade)){alert(x.name+" 구매 조건이 부족해요.");return}}
+ for(let x of chosen){let {error}=await db.from("cart_items").insert({district_id:districtId,member_name:buyer,item_id:x.id,item_name:x.name,unit_price:x.price,quantity:selected[x.id]});if(error){alert("저장 실패: "+error.message);return}}
+ selected={};renderProducts();await loadCart();alert("장바구니에 저장했어요!");
 }
-async function addSet(i){
- const s=sets[i];
- if(!canUse(s.grade)){alert("구매 등급 조건이 부족해요.");return;}
- await saveItem(s.name,s.price,1,"set-"+i);
-}
-async function addCustom(){
- const name=document.getElementById("itemName").value.trim();
- const price=Number(document.getElementById("price").value);
- const qty=Number(document.getElementById("qty").value);
- const grade=document.getElementById("grade").value;
- if(!name||document.getElementById("price").value===""||
- !Number.isInteger(price)||price<0||!Number.isInteger(qty)||qty<1){
-  alert("재료명, 가격, 수량을 확인해 주세요.");return;
- }
- if(!canUse(grade)){alert("해당 등급 구매 조건이 부족해요.");return;}
- await saveItem(name,price,qty,"custom-"+Date.now());
- document.getElementById("itemName").value="";
- document.getElementById("price").value="";
- document.getElementById("qty").value="1";
-}
-
-async function saveItem(name,price,quantity,itemId){
- const {error}=await db.from("cart_items").insert({
-  district_id:districtId,member_name:buyer,item_id:itemId,
-  item_name:name,unit_price:price,quantity:quantity
- });
- if(error){alert("저장 실패: "+error.message);return;}
- await loadCart();
-}
-
+async function insertCart(id,name,price,qty){let {error}=await db.from("cart_items").insert({district_id:districtId,member_name:buyer,item_id:id,item_name:name,unit_price:price,quantity:qty});if(error){alert("저장 실패: "+error.message);return}await loadCart()}
 async function loadCart(){
- const {data,error}=await db.from("cart_items")
- .select("*").eq("district_id",districtId).order("id");
- if(error){document.getElementById("cart").textContent=error.message;return;}
+ let {data,error}=await db.from("cart_items").select("*").eq("district_id",districtId).order("id");
+ if(error){document.getElementById("cart").textContent=error.message;return}
  cartItems=data||[];renderCart();
 }
-
 function renderCart(){
- let total=0;
- const box=document.getElementById("cart");
+ let total=0,box=document.getElementById("cart");
  if(!cartItems.length)box.innerHTML="<p>아직 담긴 물품이 없어요.</p>";
- else box.innerHTML=cartItems.map(x=>{
-  const sum=Number(x.unit_price)*Number(x.quantity);total+=sum;
-  return `<div class="item">
-   <b>${safe(x.item_name)}</b>
-   <p class="small">${safe(x.member_name)} · ${money(x.unit_price)} × ${x.quantity}개</p>
-   <b>${money(sum)}</b>
-   <button class="delete" onclick="removeItem(${Number(x.id)})">삭제</button>
-  </div>`;
- }).join("");
-
- const budget=Number(districtData.budget||0),left=budget-total;
- document.getElementById("total").textContent=money(total);
- document.getElementById("remaining").textContent=
- left>=0?"남은 예산: "+money(left):"예산 초과: "+money(Math.abs(left));
+ else box.innerHTML=cartItems.map(x=>{let sum=Number(x.unit_price)*Number(x.quantity);total+=sum;return `<div class="listItem"><b>${esc(x.item_name)}</b><div class="small">${esc(x.member_name)} · ${money(x.unit_price)} × ${x.quantity}개</div><b>${money(sum)}</b> <button style="padding:6px 10px" onclick="removeItem(${Number(x.id)})">삭제</button></div>`}).join("");
+ let budget=Number(districtData.budget||0),left=budget-total;
+ document.getElementById("budget").textContent=money(budget);document.getElementById("used").textContent=money(total);
+ document.getElementById("remainingTop").textContent=money(left);document.getElementById("bottomTotal").textContent=money(total);document.getElementById("bottomRemaining").textContent=money(left);
 }
-
-async function removeItem(id){
- if(!confirm("이 물품을 삭제할까요?"))return;
- const {error}=await db.from("cart_items").delete().eq("id",id);
- if(error){alert("삭제 실패: "+error.message);return;}
- await loadCart();
-}
-
-/* 관리자 */
+async function removeItem(id){if(!confirm("삭제할까요?"))return;let {error}=await db.from("cart_items").delete().eq("id",id);if(error){alert(error.message);return}await loadCart()}
+function updateEvent(){let ok=!!districtData.event_confirmed;document.getElementById("eventStatus").textContent=ok?"✅ 행사 확답 완료 구역입니다. 신청할 수 있어요.":"아직 행사 확답 전입니다. 관리자 승인을 기다려 주세요.";document.getElementById("eventButton").disabled=!ok}
+async function applyEvent(){if(!districtData.event_confirmed){alert("관리자 확정 후 신청할 수 있어요.");return}let name=document.getElementById("eventName").value.trim();if(!name){alert("신청자 이름을 입력해 주세요.");return}let {error}=await db.from("event_applications").insert({district_id:districtId,member_name:name});if(error){alert("신청 실패: "+error.message);return}alert("신청 완료!");document.getElementById("eventName").value=""}
 async function loadAdmin(){
- const {data,error}=await db.from("districts")
- .select("id,budget,activity_count,member_count,event_confirmed").order("id");
- if(error){alert("구역 정보 조회 실패: "+error.message);return;}
- document.getElementById("adminList").innerHTML=data.map(d=>`
- <div class="item">
- <h3>${d.id}구역</h3>
- <label>활동 인원</label>
- <input type="number" min="0" id="act-${d.id}" value="${d.activity_count??0}">
- <label>구역 인원</label>
- <input type="number" min="0" id="mem-${d.id}" value="${d.member_count??0}">
- <label>예산</label>
- <input type="number" min="0" id="bud-${d.id}" value="${d.budget??0}">
- <label><input type="checkbox" id="event-${d.id}" ${d.event_confirmed?"checked":""} style="width:auto">
- 명랑핫도그 행사 확정</label>
- <button onclick="saveDistrict(${d.id})">저장</button>
- </div>`).join("");
+ let {data,error}=await db.from("districts").select("id,budget,activity_count,member_count,event_confirmed").order("id");
+ if(error){alert("조회 실패: "+error.message);return}
+ document.getElementById("adminList").innerHTML=data.map(d=>`<div class="listItem"><h3>${d.id}구역</h3><div class="adminGrid"><label>활동 인원<input type="number" min="0" id="a${d.id}" value="${d.activity_count||0}"></label><label>구역 인원<input type="number" min="0" id="m${d.id}" value="${d.member_count||0}"></label><label>예산<input type="number" min="0" id="b${d.id}" value="${d.budget||0}"></label></div><label><input type="checkbox" id="e${d.id}" ${d.event_confirmed?"checked":""} style="width:auto"> 행사 확답 완료</label><button onclick="saveDistrict(${d.id})">저장</button></div>`).join("");
 }
 async function saveDistrict(id){
- const activity=Number(document.getElementById("act-"+id).value);
- const members=Number(document.getElementById("mem-"+id).value);
- const budget=Number(document.getElementById("bud-"+id).value);
- const event=document.getElementById("event-"+id).checked;
- if([activity,members,budget].some(n=>!Number.isInteger(n)||n<0)){
-  alert("0 이상의 정수를 입력해 주세요.");return;
- }
- const {error}=await db.from("districts").update({
-  activity_count:activity,member_count:members,budget:budget,event_confirmed:event
- }).eq("id",id);
- if(error){alert("저장 실패: "+error.message);return;}
- alert(id+"구역 저장 완료!");
+ let a=Number(document.getElementById("a"+id).value),m=Number(document.getElementById("m"+id).value),b=Number(document.getElementById("b"+id).value),e=document.getElementById("e"+id).checked;
+ if([a,m,b].some(x=>!Number.isInteger(x)||x<0)){alert("0 이상의 정수를 입력해 주세요.");return}
+ let {error}=await db.from("districts").update({activity_count:a,member_count:m,budget:b,event_confirmed:e}).eq("id",id);
+ if(error){alert("저장 실패: "+error.message);return}alert(id+"구역 저장 완료");await loadAdmin();
 }
 async function loadAllCarts(){
- const box=document.getElementById("allCarts");
- box.textContent="불러오는 중...";
- const {data,error}=await db.from("cart_items").select("*").order("district_id").order("id");
- if(error){box.textContent="조회 실패: "+error.message;return;}
- if(!data.length){box.textContent="등록된 장바구니 물품이 없습니다.";return;}
- const groups={};
- data.forEach(x=>(groups[x.district_id]??=[]).push(x));
- box.innerHTML=Object.keys(groups).sort((a,b)=>a-b).map(d=>{
-  const rows=groups[d];
-  const sum=rows.reduce((t,x)=>t+Number(x.unit_price)*Number(x.quantity),0);
-  return `<div class="item"><h3>${d}구역 · ${money(sum)}</h3>
-  ${rows.map(x=>`<p>${safe(x.item_name)} / ${safe(x.member_name)} / ${x.quantity}개 / ${money(x.unit_price*x.quantity)}</p>`).join("")}
-  </div>`;
- }).join("");
-}
-
-/* 명랑핫도그 신청 */
-function updateEventStatus(){
- const allowed=!!districtData.event_confirmed;
- document.getElementById("eventStatus").textContent=
- allowed?"관리자가 확정한 구역입니다. 신청할 수 있어요.":"아직 행사 확정 전입니다. 관리자 승인을 기다려 주세요.";
- document.getElementById("eventButton").disabled=!allowed;
-}
-async function applyEvent(){
- if(!districtData.event_confirmed){alert("관리자 확정 후 신청할 수 있어요.");return;}
- const name=document.getElementById("eventName").value.trim();
- if(!name){alert("신청자 이름을 입력해 주세요.");return;}
- const {error}=await db.from("event_applications").insert({
-  district_id:districtId,member_name:name
- });
- if(error){alert("신청 실패: "+error.message);return;}
- document.getElementById("eventName").value="";
- alert("명랑핫도그 신청 완료!");
- loadMyApplications();
-}
-async function loadMyApplications(){
- const {data,error}=await db.from("event_applications")
- .select("*").eq("district_id",districtId).order("id");
- if(error){document.getElementById("myApplications").textContent=error.message;return;}
- document.getElementById("myApplications").innerHTML=
- "<b>우리 구역 신청자</b>"+(data.length?data.map(x=>`<p>${safe(x.member_name)}</p>`).join(""):"<p>신청자가 없습니다.</p>");
+ let box=document.getElementById("allCarts");box.textContent="불러오는 중...";
+ let {data,error}=await db.from("cart_items").select("*").order("district_id").order("id");
+ if(error){box.textContent="조회 실패: "+error.message;return}
+ if(!data.length){box.textContent="등록된 물품이 없습니다.";return}
+ let groups={};data.forEach(x=>(groups[x.district_id]??=[]).push(x));
+ box.innerHTML=Object.keys(groups).sort((a,b)=>a-b).map(d=>`<div class="listItem"><h3>${d}구역</h3>${groups[d].map(x=>`<p>${esc(x.item_name)} / ${esc(x.member_name)} / ${x.quantity}개 / ${money(x.unit_price*x.quantity)}</p>`).join("")}</div>`).join("");
 }
 async function loadApplications(){
- const box=document.getElementById("applications");
- box.textContent="불러오는 중...";
- const {data,error}=await db.from("event_applications").select("*").order("district_id").order("id");
- if(error){box.textContent="조회 실패: "+error.message;return;}
- box.innerHTML=data.length?data.map(x=>`<p>${x.district_id}구역 · ${safe(x.member_name)} · ${new Date(x.created_at).toLocaleString("ko-KR")}</p>`).join(""):"신청자가 없습니다.";
+ let box=document.getElementById("applications");box.textContent="불러오는 중...";
+ let {data,error}=await db.from("event_applications").select("*").order("district_id").order("id");
+ if(error){box.textContent="조회 실패: "+error.message;return}
+ box.innerHTML=data.length?data.map(x=>`<p>${x.district_id}구역 · ${esc(x.member_name)} · ${new Date(x.created_at).toLocaleString("ko-KR")}</p>`).join(""):"신청자가 없습니다.";
 }
 </script>
 </body>
