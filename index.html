@@ -3,18 +3,19 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>온결 집들이 장바구니</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#f7f5f0;color:#292929;font-family:Arial,sans-serif}
-main{max-width:600px;margin:auto}
+body{margin:0;padding:16px;background:#f7f5f0;color:#292929;font-family:Arial,sans-serif}
+main{max-width:680px;margin:auto}
 h1{text-align:center;color:#654b35}
 .card{background:white;padding:16px;border-radius:15px;margin:14px 0;box-shadow:0 2px 9px #0001}
 input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:9px;font-size:15px}
-button{background:#74563e;color:white;border:0;font-weight:bold}
+button{background:#74563e;color:white;border:0;font-weight:bold;cursor:pointer}
 button.delete{width:auto;background:#eee;color:#333;padding:7px 12px}
+button.secondary{background:#eee;color:#333}
 .row{display:flex;gap:8px}
 .row>*{flex:1;min-width:0}
 .small{font-size:13px;color:#777}
@@ -22,6 +23,13 @@ button.delete{width:auto;background:#eee;color:#333;padding:7px 12px}
 .total{font-size:22px;font-weight:bold;color:#654b35}
 .hidden{display:none!important}
 label{display:block;margin-top:8px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.product{border:1px solid #eee;border-radius:12px;padding:12px;text-align:center}
+.product .pic{font-size:42px;background:#faf5ed;border-radius:10px;padding:12px}
+.product button{font-size:13px}
+.tag{display:inline-block;background:#eee;padding:4px 8px;border-radius:20px;font-size:12px}
+.notice{padding:10px;background:#fff6df;border-radius:9px;font-size:13px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -47,13 +55,17 @@ label{display:block;margin-top:8px;font-size:14px}
 <section id="admin" class="hidden">
 <div class="card">
 <h2>👑 온결 관리자 페이지</h2>
-<p>1~9구역 통합 관리</p>
-<div id="adminList">구역 정보를 불러오는 중...</div>
+<div id="adminList">불러오는 중...</div>
 </div>
 <div class="card">
-<h3>전체 장바구니 확인</h3>
+<h3>전체 장바구니</h3>
 <button onclick="loadAllCarts()">전체 장바구니 불러오기</button>
 <div id="allCarts"></div>
+</div>
+<div class="card">
+<h3>명랑핫도그 신청 현황</h3>
+<button onclick="loadApplications()">신청 현황 불러오기</button>
+<div id="applications"></div>
 </div>
 <button onclick="location.reload()">로그아웃</button>
 </section>
@@ -61,61 +73,110 @@ label{display:block;margin-top:8px;font-size:14px}
 <section id="app" class="hidden">
 <div class="card">
 <h3 id="groupTitle"></h3>
-<p>활동 인원: <b id="activity">-</b>명</p>
-<p>구역 인원: <b id="members">-</b>명</p>
-<p>구매 예산: <b id="budget">0</b></p>
+<p>활동 인원: <b id="activity">0</b>명</p>
+<p>구역 인원: <b id="members">0</b>명</p>
+<p>구매 예산: <b id="budget">0원</b></p>
 <p>장바구니 합계: <span class="total" id="total">0원</span></p>
 <p id="remaining"></p>
 </div>
 
 <div class="card">
-<h3>🛒 세트 메뉴</h3>
-<select id="setMenu">
-<option value="">세트 선택</option>
-<option value="치즈 라볶이|17000|B">치즈 라볶이 · 17,000원 · B등급</option>
-<option value="떡튀순|18500|A">떡튀순 · 18,500원 · A등급</option>
-<option value="떡파티|15000|A">떡파티 · 15,000원 · A등급</option>
-</select>
-<button onclick="addSet()">세트 담기</button>
+<h3>🏅 현재 구매 가능 등급</h3>
+<p id="gradeStatus"></p>
+<p class="small">C: 활동자 3명 이상 / B: 5명 이상 / A: 활동자 6명 이상 및 구역 인원 3명 이상</p>
 </div>
 
 <div class="card">
-<h3>🥘 재료 직접 담기</h3>
+<h3>🥘 재료 장바구니</h3>
+<p class="small">등급에 맞는 재료만 담을 수 있어요.</p>
+<div class="grid" id="products"></div>
+</div>
+
+<div class="card">
+<h3>🛒 세트 메뉴</h3>
+<div class="grid" id="sets"></div>
+</div>
+
+<div class="card">
+<h3>✍️ 직접 재료 등록</h3>
 <input id="itemName" placeholder="재료 이름">
 <div class="row">
 <input id="price" type="number" min="0" placeholder="가격">
 <input id="qty" type="number" min="1" value="1" placeholder="수량">
 </div>
 <select id="grade">
-<option value="C">C등급 재료</option>
-<option value="B">B등급 재료</option>
-<option value="A">A등급 재료</option>
+<option value="C">C등급</option>
+<option value="B">B등급</option>
+<option value="A">A등급</option>
 </select>
-<button onclick="addItem()">장바구니에 담기</button>
-<p class="small">C등급: 활동자 3명 이상 / B등급: 5명 이상 / A등급: 활동자 6명 이상 및 구역 인원 3명 이상</p>
+<button onclick="addCustom()">직접 등록하기</button>
 </div>
 
 <div class="card">
 <h3>📋 공동 장바구니</h3>
 <div id="cart">불러오는 중...</div>
 </div>
-<button onclick="location.reload()">다른 구역으로 이동</button>
+
+<div class="card">
+<h3>🌭 명랑핫도그 신청</h3>
+<p id="eventStatus"></p>
+<input id="eventName" placeholder="신청자 이름">
+<button id="eventButton" onclick="applyEvent()">신청하기</button>
+<div id="myApplications"></div>
+</div>
+<button onclick="location.reload()">로그아웃</button>
 </section>
 </main>
 
 <script>
-const SUPABASE_URL = "https://erbreqszmlkrkcjwwccs.supabase.co";
-const SUPABASE_KEY = "sb_publishable_vOYBZ7-twWJiB8apIcXr0Q_A6bUsfUP";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL="https://erbreqszmlkrkcjwwccs.supabase.co";
+const SUPABASE_KEY="sb_publishable_vOYBZ7-twWJiB8apIcXr0Q_A6bUsfUP";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let districtId=0;
-let buyer="";
-let districtData=null;
-let cartItems=[];
-let cartChannel=null;
+let districtId=0,buyer="",districtData=null,cartItems=[],cartChannel=null;
+
+const products=[
+ {id:"p1",name:"떡볶이 떡",price:3000,grade:"C",pic:"🍡"},
+ {id:"p2",name:"어묵",price:2500,grade:"C",pic:"🍢"},
+ {id:"p3",name:"대파",price:1500,grade:"C",pic:"🌿"},
+ {id:"p4",name:"양배추",price:2000,grade:"C",pic:"🥬"},
+ {id:"p5",name:"라면 사리",price:1000,grade:"C",pic:"🍜"},
+ {id:"p6",name:"고추장",price:2500,grade:"C",pic:"🥫"},
+ {id:"p7",name:"치즈",price:3500,grade:"B",pic:"🧀"},
+ {id:"p8",name:"비엔나 소시지",price:3000,grade:"B",pic:"🌭"},
+ {id:"p9",name:"당면",price:2000,grade:"B",pic:"🍜"},
+ {id:"p10",name:"김말이",price:4000,grade:"A",pic:"🥢"},
+ {id:"p11",name:"순대",price:5000,grade:"A",pic:"🍱"},
+ {id:"p12",name:"튀김",price:5000,grade:"A",pic:"🍤"}
+];
+
+const sets=[
+ {name:"치즈 라볶이",price:17000,grade:"B",pic:"🧀"},
+ {name:"떡튀순",price:18500,grade:"A",pic:"🍤"},
+ {name:"떡파티",price:15000,grade:"A",pic:"🍡"}
+];
 
 function money(n){
  return Number(n||0).toLocaleString("ko-KR")+"원";
+}
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function canUse(g){
+ const a=Number(districtData?.activity_count||0);
+ const m=Number(districtData?.member_count||0);
+ if(g==="C")return a>=3;
+ if(g==="B")return a>=5;
+ if(g==="A")return a>=6&&m>=3;
+ return false;
+}
+function highestGrade(){
+ if(canUse("A"))return "A등급까지 구매 가능";
+ if(canUse("B"))return "B등급까지 구매 가능";
+ if(canUse("C"))return "C등급까지 구매 가능";
+ return "현재 구매 조건 미달";
 }
 
 async function enter(){
@@ -124,98 +185,95 @@ async function enter(){
  const pw=document.getElementById("password").value.trim();
 
  if(pw==="0314"){
-  buyer=name||"관리자";
   document.getElementById("login").classList.add("hidden");
   document.getElementById("admin").classList.remove("hidden");
   await loadAdmin();
   return;
  }
-
  if(!d||!name||pw!==String(d)){
   alert("구역, 이름, 비밀번호를 확인해 주세요.");
   return;
  }
-
- districtId=d;
- buyer=name;
+ districtId=d;buyer=name;
 
  const {data,error}=await db.from("districts")
-  .select("id,budget,activity_count,member_count,event_confirmed")
-  .eq("id",d).single();
+ .select("id,budget,activity_count,member_count,event_confirmed")
+ .eq("id",d).single();
 
- if(error){
-  alert("구역 정보 조회 실패: "+error.message);
-  return;
- }
-
+ if(error){alert("구역 정보 조회 실패: "+error.message);return;}
  districtData=data;
+
  document.getElementById("login").classList.add("hidden");
  document.getElementById("app").classList.remove("hidden");
  document.getElementById("groupTitle").textContent=d+"구역 장바구니";
  document.getElementById("activity").textContent=data.activity_count??0;
  document.getElementById("members").textContent=data.member_count??0;
  document.getElementById("budget").textContent=money(data.budget);
+ document.getElementById("gradeStatus").textContent=highestGrade();
 
+ renderProducts();renderSets();
  await loadCart();
+ updateEventStatus();
 
- if(cartChannel) await db.removeChannel(cartChannel);
+ if(cartChannel)await db.removeChannel(cartChannel);
  cartChannel=db.channel("cart-room-"+d)
-  .on("postgres_changes",{
-   event:"*",schema:"public",table:"cart_items",
-   filter:"district_id=eq."+d
-  },loadCart).subscribe();
+ .on("postgres_changes",{event:"*",schema:"public",table:"cart_items",filter:"district_id=eq."+d},loadCart)
+ .subscribe();
 }
 
-function canUse(grade){
- const a=Number(districtData.activity_count||0);
- const m=Number(districtData.member_count||0);
- if(grade==="C")return a>=3;
- if(grade==="B")return a>=5;
- if(grade==="A")return a>=6&&m>=3;
- return false;
+function renderProducts(){
+ document.getElementById("products").innerHTML=products.map(p=>`
+ <div class="product">
+  <div class="pic">${p.pic}</div>
+  <b>${safe(p.name)}</b>
+  <p>${money(p.price)}</p>
+  <span class="tag">${p.grade}등급</span>
+  <button onclick="addProduct('${p.id}')"
+   ${canUse(p.grade)?"":"disabled"}>담기</button>
+ </div>`).join("");
 }
 
-async function addSet(){
- const value=document.getElementById("setMenu").value;
- if(!value){alert("세트를 선택해 주세요.");return;}
- const [name,price,grade]=value.split("|");
- if(!canUse(grade)){
-  alert(grade+"등급 구매 조건이 부족해요.");
-  return;
- }
- await saveItem(name,Number(price),1);
+function renderSets(){
+ document.getElementById("sets").innerHTML=sets.map((s,i)=>`
+ <div class="product">
+  <div class="pic">${s.pic}</div>
+  <b>${s.name}</b>
+  <p>${money(s.price)}</p>
+  <span class="tag">${s.grade}등급</span>
+  <button onclick="addSet(${i})" ${canUse(s.grade)?"":"disabled"}>담기</button>
+ </div>`).join("");
 }
 
-async function addItem(){
+async function addProduct(id){
+ const p=products.find(x=>x.id===id);
+ if(!p||!canUse(p.grade)){alert("구매 등급 조건이 부족해요.");return;}
+ await saveItem(p.name,p.price,1,p.id);
+}
+async function addSet(i){
+ const s=sets[i];
+ if(!canUse(s.grade)){alert("구매 등급 조건이 부족해요.");return;}
+ await saveItem(s.name,s.price,1,"set-"+i);
+}
+async function addCustom(){
  const name=document.getElementById("itemName").value.trim();
  const price=Number(document.getElementById("price").value);
  const qty=Number(document.getElementById("qty").value);
  const grade=document.getElementById("grade").value;
-
  if(!name||document.getElementById("price").value===""||
-    !Number.isInteger(price)||price<0||
-    !Number.isInteger(qty)||qty<1){
-  alert("재료명, 가격, 수량을 확인해 주세요.");
-  return;
+ !Number.isInteger(price)||price<0||!Number.isInteger(qty)||qty<1){
+  alert("재료명, 가격, 수량을 확인해 주세요.");return;
  }
- if(!canUse(grade)){
-  alert(grade+"등급 재료를 구매할 조건이 부족해요.");
-  return;
- }
- await saveItem(name,price,qty);
+ if(!canUse(grade)){alert("해당 등급 구매 조건이 부족해요.");return;}
+ await saveItem(name,price,qty,"custom-"+Date.now());
  document.getElementById("itemName").value="";
  document.getElementById("price").value="";
  document.getElementById("qty").value="1";
 }
 
-async function saveItem(name,price,quantity){
+async function saveItem(name,price,quantity,itemId){
  const {error}=await db.from("cart_items").insert({
-  district_id:districtId,
-  member_name:buyer,
-  item_id:"custom-"+Date.now(),
-  item_name:name,
-  unit_price:price,
-  quantity:quantity
+  district_id:districtId,member_name:buyer,item_id:itemId,
+  item_name:name,unit_price:price,quantity:quantity
  });
  if(error){alert("저장 실패: "+error.message);return;}
  await loadCart();
@@ -223,46 +281,29 @@ async function saveItem(name,price,quantity){
 
 async function loadCart(){
  const {data,error}=await db.from("cart_items")
-  .select("*").eq("district_id",districtId).order("id");
- if(error){
-  document.getElementById("cart").textContent=error.message;
-  return;
- }
- cartItems=data||[];
- renderCart();
-}
-
-function escapeHtml(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+ .select("*").eq("district_id",districtId).order("id");
+ if(error){document.getElementById("cart").textContent=error.message;return;}
+ cartItems=data||[];renderCart();
 }
 
 function renderCart(){
- const box=document.getElementById("cart");
  let total=0;
+ const box=document.getElementById("cart");
+ if(!cartItems.length)box.innerHTML="<p>아직 담긴 물품이 없어요.</p>";
+ else box.innerHTML=cartItems.map(x=>{
+  const sum=Number(x.unit_price)*Number(x.quantity);total+=sum;
+  return `<div class="item">
+   <b>${safe(x.item_name)}</b>
+   <p class="small">${safe(x.member_name)} · ${money(x.unit_price)} × ${x.quantity}개</p>
+   <b>${money(sum)}</b>
+   <button class="delete" onclick="removeItem(${Number(x.id)})">삭제</button>
+  </div>`;
+ }).join("");
 
- if(!cartItems.length){
-  box.innerHTML="<p>아직 담긴 물품이 없어요.</p>";
- }else{
-  box.innerHTML=cartItems.map(item=>{
-   const sum=Number(item.unit_price)*Number(item.quantity);
-   total+=sum;
-   return `<div class="item">
-    <b>${escapeHtml(item.item_name)}</b>
-    <p class="small">${escapeHtml(item.member_name)} · ${money(item.unit_price)} × ${item.quantity}</p>
-    <b>${money(sum)}</b>
-    <button class="delete" onclick="removeItem(${Number(item.id)})">삭제</button>
-   </div>`;
-  }).join("");
- }
-
- const budget=Number(districtData.budget||0);
+ const budget=Number(districtData.budget||0),left=budget-total;
  document.getElementById("total").textContent=money(total);
- const left=budget-total;
  document.getElementById("remaining").textContent=
-  left>=0?"남은 예산: "+money(left):
-  "예산 초과: "+money(Math.abs(left));
+ left>=0?"남은 예산: "+money(left):"예산 초과: "+money(Math.abs(left));
 }
 
 async function removeItem(id){
@@ -272,94 +313,88 @@ async function removeItem(id){
  await loadCart();
 }
 
-/* 관리자 화면 */
+/* 관리자 */
 async function loadAdmin(){
  const {data,error}=await db.from("districts")
-  .select("id,budget,activity_count,member_count,event_confirmed")
-  .order("id");
-
- if(error){
-  alert("구역 정보 조회 실패: "+error.message);
-  return;
- }
-
+ .select("id,budget,activity_count,member_count,event_confirmed").order("id");
+ if(error){alert("구역 정보 조회 실패: "+error.message);return;}
  document.getElementById("adminList").innerHTML=data.map(d=>`
-  <div class="item">
-   <h3>${d.id}구역</h3>
-   <label>활동 인원</label>
-   <input type="number" min="0" id="act-${d.id}" value="${d.activity_count??0}">
-   <label>구역 인원</label>
-   <input type="number" min="0" id="mem-${d.id}" value="${d.member_count??0}">
-   <label>예산</label>
-   <input type="number" min="0" id="bud-${d.id}" value="${d.budget??0}">
-   <label>
-    <input type="checkbox" id="event-${d.id}"
-     ${d.event_confirmed?"checked":""} style="width:auto">
-    명랑핫도그 행사 확정
-   </label>
-   <button onclick="saveDistrict(${d.id})">${d.id}구역 저장</button>
-  </div>
- `).join("");
+ <div class="item">
+ <h3>${d.id}구역</h3>
+ <label>활동 인원</label>
+ <input type="number" min="0" id="act-${d.id}" value="${d.activity_count??0}">
+ <label>구역 인원</label>
+ <input type="number" min="0" id="mem-${d.id}" value="${d.member_count??0}">
+ <label>예산</label>
+ <input type="number" min="0" id="bud-${d.id}" value="${d.budget??0}">
+ <label><input type="checkbox" id="event-${d.id}" ${d.event_confirmed?"checked":""} style="width:auto">
+ 명랑핫도그 행사 확정</label>
+ <button onclick="saveDistrict(${d.id})">저장</button>
+ </div>`).join("");
 }
-
 async function saveDistrict(id){
  const activity=Number(document.getElementById("act-"+id).value);
  const members=Number(document.getElementById("mem-"+id).value);
  const budget=Number(document.getElementById("bud-"+id).value);
  const event=document.getElementById("event-"+id).checked;
-
  if([activity,members,budget].some(n=>!Number.isInteger(n)||n<0)){
-  alert("0 이상의 정수를 입력해 주세요.");
-  return;
+  alert("0 이상의 정수를 입력해 주세요.");return;
  }
-
  const {error}=await db.from("districts").update({
-  activity_count:activity,
-  member_count:members,
-  budget:budget,
-  event_confirmed:event
+  activity_count:activity,member_count:members,budget:budget,event_confirmed:event
  }).eq("id",id);
-
- if(error){
-  alert("저장 실패: "+error.message);
-  return;
- }
+ if(error){alert("저장 실패: "+error.message);return;}
  alert(id+"구역 저장 완료!");
 }
-
 async function loadAllCarts(){
  const box=document.getElementById("allCarts");
  box.textContent="불러오는 중...";
-
- const {data,error}=await db.from("cart_items")
-  .select("*").order("district_id").order("id");
-
- if(error){
-  box.textContent="조회 실패: "+error.message;
-  return;
- }
-
- if(!data.length){
-  box.textContent="등록된 장바구니 물품이 없습니다.";
-  return;
- }
-
+ const {data,error}=await db.from("cart_items").select("*").order("district_id").order("id");
+ if(error){box.textContent="조회 실패: "+error.message;return;}
+ if(!data.length){box.textContent="등록된 장바구니 물품이 없습니다.";return;}
  const groups={};
- data.forEach(item=>{
-  const d=item.district_id;
-  if(!groups[d])groups[d]=[];
-  groups[d].push(item);
- });
-
+ data.forEach(x=>(groups[x.district_id]??=[]).push(x));
  box.innerHTML=Object.keys(groups).sort((a,b)=>a-b).map(d=>{
   const rows=groups[d];
-  const total=rows.reduce((sum,x)=>
-   sum+Number(x.unit_price)*Number(x.quantity),0);
-  return `<div class="item">
-   <h3>${d}구역 · ${money(total)}</h3>
-   ${rows.map(x=>`<p>${escapeHtml(x.item_name)} / ${escapeHtml(x.member_name)} / ${x.quantity}개 / ${money(Number(x.unit_price)*Number(x.quantity))}</p>`).join("")}
+  const sum=rows.reduce((t,x)=>t+Number(x.unit_price)*Number(x.quantity),0);
+  return `<div class="item"><h3>${d}구역 · ${money(sum)}</h3>
+  ${rows.map(x=>`<p>${safe(x.item_name)} / ${safe(x.member_name)} / ${x.quantity}개 / ${money(x.unit_price*x.quantity)}</p>`).join("")}
   </div>`;
  }).join("");
+}
+
+/* 명랑핫도그 신청 */
+function updateEventStatus(){
+ const allowed=!!districtData.event_confirmed;
+ document.getElementById("eventStatus").textContent=
+ allowed?"관리자가 확정한 구역입니다. 신청할 수 있어요.":"아직 행사 확정 전입니다. 관리자 승인을 기다려 주세요.";
+ document.getElementById("eventButton").disabled=!allowed;
+}
+async function applyEvent(){
+ if(!districtData.event_confirmed){alert("관리자 확정 후 신청할 수 있어요.");return;}
+ const name=document.getElementById("eventName").value.trim();
+ if(!name){alert("신청자 이름을 입력해 주세요.");return;}
+ const {error}=await db.from("event_applications").insert({
+  district_id:districtId,member_name:name
+ });
+ if(error){alert("신청 실패: "+error.message);return;}
+ document.getElementById("eventName").value="";
+ alert("명랑핫도그 신청 완료!");
+ loadMyApplications();
+}
+async function loadMyApplications(){
+ const {data,error}=await db.from("event_applications")
+ .select("*").eq("district_id",districtId).order("id");
+ if(error){document.getElementById("myApplications").textContent=error.message;return;}
+ document.getElementById("myApplications").innerHTML=
+ "<b>우리 구역 신청자</b>"+(data.length?data.map(x=>`<p>${safe(x.member_name)}</p>`).join(""):"<p>신청자가 없습니다.</p>");
+}
+async function loadApplications(){
+ const box=document.getElementById("applications");
+ box.textContent="불러오는 중...";
+ const {data,error}=await db.from("event_applications").select("*").order("district_id").order("id");
+ if(error){box.textContent="조회 실패: "+error.message;return;}
+ box.innerHTML=data.length?data.map(x=>`<p>${x.district_id}구역 · ${safe(x.member_name)} · ${new Date(x.created_at).toLocaleString("ko-KR")}</p>`).join(""):"신청자가 없습니다.";
 }
 </script>
 </body>
