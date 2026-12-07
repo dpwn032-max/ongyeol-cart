@@ -1,2 +1,110 @@
+
 <!DOCTYPE html>
 <html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온결 집들이 공동 장바구니</title>
+<style>
+body {
+  font-family: sans-serif;
+  background: #fff8f0;
+  color: #49382f;
+  margin: 0;
+  padding: 20px;
+}
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+h1 { text-align: center; }
+.card {
+  background: white;
+  padding: 18px;
+  border-radius: 16px;
+  margin: 14px 0;
+  box-shadow: 0 2px 8px #0001;
+}
+select, input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid #ddd;
+  border-radius: 9px;
+  font-size: 16px;
+}
+button {
+  background: #8b684f;
+  color: white;
+  border: none;
+  font-weight: bold;
+}
+.budget {
+  background: #fff0d9;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🏠 온결 집들이</h1>
+  <p style="text-align:center">우리 구역 공동 장바구니</p>
+
+  <div class="card">
+    <h3>구역 선택</h3>
+    <select id="district">
+      <option value="1">1구역</option>
+      <option value="2">2구역</option>
+      <option value="3">3구역</option>
+      <option value="4">4구역</option>
+      <option value="5">5구역</option>
+      <option value="6">6구역</option>
+      <option value="7">7구역</option>
+      <option value="8">8구역</option>
+      <option value="9">9구역</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h3>🪙 구역 예산</h3>
+    <div class="budget">
+      <h2 id="budget">예산 연결 준비 중</h2>
+      <p>사용 금액: 0원</p>
+      <p>남은 금액: 0원</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🛒 장바구니</h3>
+    <input id="person" placeholder="이름">
+    <input id="item" placeholder="구매할 재료">
+    <input id="price" type="number" placeholder="가격">
+    <input id="quantity" type="number" value="1" min="1">
+    <button onclick="addItem()">장바구니 담기</button>
+    <div id="items"></div>
+  </div>
+</div>
+
+<script>
+function addItem() {
+  const person = document.getElementById('person').value;
+  const item = document.getElementById('item').value;
+  const price = Number(document.getElementById('price').value);
+  const quantity = Number(document.getElementById('quantity').value);
+
+  if (!person || !item || price <= 0 || quantity <= 0) {
+    alert('이름, 재료, 가격, 수량을 입력해 주세요.');
+    return;
+  }
+
+  const div = document.createElement('p');
+  div.textContent = person + ' / ' + item + ' / ' +
+    price.toLocaleString() + '원 × ' + quantity;
+  document.getElementById('items').appendChild(div);
+}
+</script>
+</body>
+</html>
