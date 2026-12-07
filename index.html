@@ -4,106 +4,233 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>온결 집들이 공동 장바구니</title>
+<title>온결 집들이 장바구니</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body {
-  font-family: sans-serif;
-  background: #fff8f0;
-  color: #49382f;
-  margin: 0;
-  padding: 20px;
-}
-.container {
-  max-width: 600px;
-  margin: auto;
-}
-h1 { text-align: center; }
-.card {
-  background: white;
-  padding: 18px;
-  border-radius: 16px;
-  margin: 14px 0;
-  box-shadow: 0 2px 8px #0001;
-}
-select, input, button {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 12px;
-  margin: 6px 0;
-  border: 1px solid #ddd;
-  border-radius: 9px;
-  font-size: 16px;
-}
-button {
-  background: #8b684f;
-  color: white;
-  border: none;
-  font-weight: bold;
-}
-.budget {
-  background: #fff0d9;
-  padding: 14px;
-  border-radius: 12px;
-  text-align: center;
-}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#f7f5f0;color:#292929;font-family:Arial,sans-serif}
+main{max-width:600px;margin:auto}
+h1{text-align:center;color:#654b35}
+.card{background:white;padding:16px;border-radius:15px;margin:14px 0;box-shadow:0 2px 9px #0000000c}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:9px;font-size:15px}
+button{background:#74563e;color:white;border:0;font-weight:bold}
+button.delete{width:auto;background:#eee;color:#333;padding:7px 12px}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.small{font-size:13px;color:#777}
+.item{border-bottom:1px solid #eee;padding:12px 0}
+.total{font-size:22px;font-weight:bold;color:#654b35}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<div class="container">
-  <h1>🏠 온결 집들이</h1>
-  <p style="text-align:center">우리 구역 공동 장바구니</p>
+<main>
+<h1>🏠 온결 집들이 장바구니</h1>
 
-  <div class="card">
-    <h3>구역 선택</h3>
-    <select id="district">
-      <option value="1">1구역</option>
-      <option value="2">2구역</option>
-      <option value="3">3구역</option>
-      <option value="4">4구역</option>
-      <option value="5">5구역</option>
-      <option value="6">6구역</option>
-      <option value="7">7구역</option>
-      <option value="8">8구역</option>
-      <option value="9">9구역</option>
-    </select>
-  </div>
+<section class="card" id="login">
+<h3>구역 입장</h3>
+<select id="district">
+<option value="">구역 선택</option>
+<option value="1">1구역</option><option value="2">2구역</option>
+<option value="3">3구역</option><option value="4">4구역</option>
+<option value="5">5구역</option><option value="6">6구역</option>
+<option value="7">7구역</option><option value="8">8구역</option>
+<option value="9">9구역</option>
+</select>
+<input id="person" placeholder="이름 입력">
+<input id="password" type="password" placeholder="구역 비밀번호">
+<button onclick="enter()">입장하기</button>
+<p class="small">구역 비밀번호는 구역 번호와 같습니다.</p>
+</section>
 
-  <div class="card">
-    <h3>🪙 구역 예산</h3>
-    <div class="budget">
-      <h2 id="budget">예산 연결 준비 중</h2>
-      <p>사용 금액: 0원</p>
-      <p>남은 금액: 0원</p>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3>🛒 장바구니</h3>
-    <input id="person" placeholder="이름">
-    <input id="item" placeholder="구매할 재료">
-    <input id="price" type="number" placeholder="가격">
-    <input id="quantity" type="number" value="1" min="1">
-    <button onclick="addItem()">장바구니 담기</button>
-    <div id="items"></div>
-  </div>
+<section id="app" class="hidden">
+<div class="card">
+<h3 id="groupTitle"></h3>
+<p>활동 인원: <b id="activity">-</b>명</p>
+<p>구역 인원: <b id="members">-</b>명</p>
+<p>구매 예산: <b id="budget">0</b>원</p>
+<p>장바구니 합계: <span class="total" id="total">0원</span></p>
+<p id="remaining"></p>
 </div>
 
+<div class="card">
+<h3>🛒 세트 메뉴</h3>
+<select id="setMenu">
+<option value="">세트 선택</option>
+<option value="치즈 라볶이|17000|B">치즈 라볶이 · 17,000원 · B등급</option>
+<option value="떡튀순|18500|A">떡튀순 · 18,500원 · A등급</option>
+<option value="떡파티|15000|A">떡파티 · 15,000원 · A등급</option>
+</select>
+<button onclick="addSet()">세트 담기</button>
+</div>
+
+<div class="card">
+<h3>🥘 재료 직접 담기</h3>
+<input id="itemName" placeholder="재료 이름">
+<div class="row">
+<input id="price" type="number" min="0" placeholder="가격">
+<input id="qty" type="number" min="1" value="1" placeholder="수량">
+</div>
+<select id="grade">
+<option value="C">C등급 재료</option>
+<option value="B">B등급 재료</option>
+<option value="A">A등급 재료</option>
+</select>
+<button onclick="addItem()">장바구니에 담기</button>
+<p class="small">C등급: 활동자 3명 이상 / B등급: 5명 이상 / A등급: 활동자 6명 이상 및 구역 인원 3명 이상</p>
+</div>
+
+<div class="card">
+<h3>📋 공동 장바구니</h3>
+<div id="cart">불러오는 중...</div>
+</div>
+<button onclick="location.reload()">다른 구역으로 이동</button>
+</section>
+</main>
+
 <script>
-function addItem() {
-  const person = document.getElementById('person').value;
-  const item = document.getElementById('item').value;
-  const price = Number(document.getElementById('price').value);
-  const quantity = Number(document.getElementById('quantity').value);
+const SUPABASE_URL = "여기에_Project_URL_입력";
+const SUPABASE_KEY = "여기에_Publishable_key_입력";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  if (!person || !item || price <= 0 || quantity <= 0) {
-    alert('이름, 재료, 가격, 수량을 입력해 주세요.');
-    return;
-  }
+let districtId = 0;
+let buyer = "";
+let districtData = null;
+let cartItems = [];
 
-  const div = document.createElement('p');
-  div.textContent = person + ' / ' + item + ' / ' +
-    price.toLocaleString() + '원 × ' + quantity;
-  document.getElementById('items').appendChild(div);
+function money(n){
+ return Number(n || 0).toLocaleString("ko-KR")+"원";
+}
+
+async function enter(){
+ const d = Number(document.getElementById("district").value);
+ const name = document.getElementById("person").value.trim();
+ const pw = document.getElementById("password").value.trim();
+
+ if(!d || !name || pw !== String(d)){
+  alert("구역, 이름, 비밀번호를 확인해 주세요.");
+  return;
+ }
+ districtId = d;
+ buyer = name;
+
+ const {data,error} = await db.from("districts")
+  .select("id,budget,activity_count,member_count,event_confirmed")
+  .eq("id",d).single();
+
+ if(error){
+  alert("구역 정보를 불러오지 못했어요: "+error.message);
+  return;
+ }
+ districtData = data;
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("groupTitle").textContent=d+"구역 장바구니";
+ document.getElementById("activity").textContent=data.activity_count ?? 0;
+ document.getElementById("members").textContent=data.member_count ?? 0;
+ document.getElementById("budget").textContent=money(data.budget);
+ await loadCart();
+ db.channel("cart-room")
+  .on("postgres_changes",{event:"*",schema:"public",table:"cart_items",filter:"district_id=eq."+d},loadCart)
+  .subscribe();
+}
+
+function canUse(grade){
+ const a=Number(districtData.activity_count || 0);
+ const m=Number(districtData.member_count || 0);
+ if(grade==="C") return a>=3;
+ if(grade==="B") return a>=5;
+ if(grade==="A") return a>=6 && m>=3;
+ return false;
+}
+
+async function addSet(){
+ const value=document.getElementById("setMenu").value;
+ if(!value){alert("세트를 선택해 주세요.");return;}
+ const [name,price,grade]=value.split("|");
+ if(!canUse(grade)){
+  alert(grade+"등급 조건을 충족하지 못했어요.");
+  return;
+ }
+ await saveItem(name,Number(price),1);
+}
+
+async function addItem(){
+ const name=document.getElementById("itemName").value.trim();
+ const price=Number(document.getElementById("price").value);
+ const qty=Number(document.getElementById("qty").value);
+ const grade=document.getElementById("grade").value;
+
+ if(!name || price<0 || !Number.isInteger(price) || qty<1){
+  alert("재료명, 가격, 수량을 확인해 주세요.");
+  return;
+ }
+ if(!canUse(grade)){
+  alert(grade+"등급 재료를 구매할 조건이 부족해요.");
+  return;
+ }
+ await saveItem(name,price,qty);
+ document.getElementById("itemName").value="";
+ document.getElementById("price").value="";
+ document.getElementById("qty").value="1";
+}
+
+async function saveItem(name,price,quantity){
+ const {error}=await db.from("cart_items").insert({
+  district_id:districtId,
+  member_name:buyer,
+  item_id:"custom-"+Date.now(),
+  item_name:name,
+  unit_price:price,
+  quantity:quantity
+ });
+ if(error){alert("저장 실패: "+error.message);return;}
+ await loadCart();
+}
+
+async function loadCart(){
+ const {data,error}=await db.from("cart_items")
+  .select("*").eq("district_id",districtId).order("id",{ascending:true});
+ if(error){document.getElementById("cart").textContent=error.message;return;}
+ cartItems=data || [];
+ renderCart();
+}
+
+function renderCart(){
+ const box=document.getElementById("cart");
+ let total=0;
+ if(cartItems.length===0){
+  box.innerHTML="<p>아직 담긴 물품이 없어요.</p>";
+ }else{
+  box.innerHTML=cartItems.map(item=>{
+   const sum=Number(item.unit_price)*Number(item.quantity);
+   total+=sum;
+   return `<div class="item">
+    <b>${escapeHtml(item.item_name)}</b>
+    <p class="small">${escapeHtml(item.member_name)} · ${money(item.unit_price)} × ${item.quantity}</p>
+    <b>${money(sum)}</b>
+    <button class="delete" onclick="removeItem(${item.id})">삭제</button>
+   </div>`;
+  }).join("");
+ }
+ const budget=Number(districtData.budget || 0);
+ document.getElementById("total").textContent=money(total);
+ const left=budget-total;
+ document.getElementById("remaining").textContent=
+  left>=0?"남은 예산: "+money(left):"⚠️ 예산 초과: "+money(Math.abs(left));
+}
+
+function escapeHtml(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+async function removeItem(id){
+ if(!confirm("이 물품을 장바구니에서 삭제할까요?"))return;
+ const {error}=await db.from("cart_items").delete().eq("id",id);
+ if(error){alert("삭제 실패: "+error.message);return;}
+ await loadCart();
 }
 </script>
 </body>
