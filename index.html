@@ -102,8 +102,52 @@ function money(n){
  return Number(n || 0).toLocaleString("ko-KR")+"원";
 }
 
+
 async function enter(){
  const d = Number(document.getElementById("district").value);
+ const name = document.getElementById("person").value.trim();
+ const pw = document.getElementById("password").value.trim();
+
+ if(pw === "0314"){
+   buyer = name || "관리자";
+   document.getElementById("login").classList.add("hidden");
+   document.getElementById("admin").classList.remove("hidden");
+   await loadAdmin();
+   return;
+ }
+
+ if(!d || !name || pw !== String(d)){
+   alert("구역, 이름, 비밀번호를 확인해 주세요.");
+   return;
+ }
+
+ districtId = d;
+ buyer = name;
+
+ const {data,error} = await db.from("districts")
+  .select("id,budget,activity_count,member_count,event_confirmed")
+  .eq("id",d).single();
+
+ if(error){
+   alert("구역 정보를 불러오지 못했어요: "+error.message);
+   return;
+ }
+
+ districtData = data;
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("groupTitle").textContent=d+"구역 장바구니";
+ document.getElementById("activity").textContent=data.activity_count ?? 0;
+ document.getElementById("members").textContent=data.member_count ?? 0;
+ document.getElementById("budget").textContent=money(data.budget);
+
+ await loadCart();
+
+ db.channel("cart-room")
+  .on("postgres_changes",{event:"*",schema:"public",table:"cart_items",filter:"district_id=eq."+d},loadCart)
+  .subscribe();
+}
+
  const name = document.getElementById("person").value.trim();
  const pw = document.getElementById("password").value.trim();
 
@@ -232,6 +276,69 @@ async function removeItem(id){
  if(error){alert("삭제 실패: "+error.message);return;}
  await loadCart();
 }
+async function loadAdmin(){
+ const {data,error}=await db.from("districts")
+  .select("id,budget,activity_count,member_count,event_confirmed")
+  .order("id");
+
+ if(error){
+  alert("구역 정보 조회 실패: "+error.message);
+  return;
+ }
+
+ document.getElementById("adminList").innerHTML=data.map(d=>`
+  <div class="item">
+   <h3>${d.id}구역</h3>
+   <label>활동 인원</label>
+   <input type="number" min="0" id="act-${d.id}" value="${d.activity_count ?? 0}">
+   <label>구역 인원</label>
+   <input type="number" min="0" id="mem-${d.id}" value="${d.member_count ?? 0}">
+   <label>예산</label>
+   <input type="number" min="0" id="bud-${d.id}" value="${d.budget ?? 0}">
+   <label>
+    <input type="checkbox" id="event-${d.id}" ${d.event_confirmed ? "checked" : ""} style="width:auto">
+    명랑핫도그 행사 확정
+   </label>
+   <button onclick="saveDistrict(${d.id})"> ${d.id}구역 저장 </button>
+  </div>
+ `).join("");
+}
+
+async function saveDistrict(id){
+ const activity=Number(document.getElementById("act-"+id).value);
+ const members=Number(document.getElementById("mem-"+id).value);
+ const budget=Number(document.getElementById("bud-"+id).value);
+ const event=document.getElementById("event-"+id).checked;
+
+ if([activity,members,budget].some(n=>!Number.isInteger(n)||n<0)){
+  alert("0 이상의 정수를 입력해 주세요.");
+  return;
+ }
+
+ const {error}=await db.from("districts").update({
+  activity_count:activity,
+  member_count:members,
+  budget:budget,
+  event_confirmed:event
+ }).eq("id",id);
+
+ if(error){
+  alert("저장 실패: "+error.message);
+  return;
+ }
+
+ alert(id+"구역 저장 완료!");
+}
+
 </script>
 </body>
 </html>
+<section id="app" class="hidden">
+<section id="admin" class="hidden">
+  <div class="card">
+    <h2>👑 온결 관리자 페이지</h2>
+    <p>1~9구역 통합 관리</p>
+    <div id="adminList">구역 정보를 불러오는 중...</div>
+  </div>
+  <button onclick="location.reload()">로그아웃</button>
+</section>
